@@ -6,12 +6,16 @@
     {% block stylesheets %}
       <link href="{{ asset('styles/estils.css') }}" rel="stylesheet" />
     {% endblock %}  
+    
+    {# Bootstrap CSS des de CDN #}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
   </head>
   <body>
 
     {# Incloem el menú com una plantilla parcial #}
-    {% include 'partials/_menu.html.twig' %}
-
+     {% include 'partials/_menu.html.twig' %}
+     
     <main>
         {% block contingut %}
           <!-- Contingut específic de cada pàgina -->

@@ -6,10 +6,25 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+use App\Entity\Contacte;
+use Doctrine\ORM\EntityManagerInterface;
 // Definir una ruta base i nom (prefix) a nivell de controlador
 #[Route('/contactes', name: 'contacte_')]
 class ContacteController extends AbstractController
 {
+
+    private $repositori;
+
+    public function __construct(private EntityManagerInterface $gestor)
+    {
+        $this->repositori = $this->gestor->getRepository(Contacte::class);
+    }
+
+    // A partir d'ací, qualsevol mètode pot utilitzar:
+    // → $this->gestor     → per a persistir, modificar o eliminar
+    // → $this->repositori → per a fer consultes sobre Contacte
+
+
     // Llista de contactes de mostra
     private $contactes = [
         ["codi" => 1, "nom" => "Salvador Sala", 
@@ -47,14 +62,39 @@ class ContacteController extends AbstractController
         ]);
     }
 
-    // Métode 2
+
+
+
+    // És important col·locar el controlador d’inserció abans del de búsqueda, 
+    // perquè si no, en accedir a la ruta /contacte/crear, 
+    // Symfony podria interpretar "crear" com un paràmetre del controlador de cerca 
+    // i executar-lo per error.
+    
+    
+    #[Route('/crear', name: 'crear', methods: ['GET'])]
+    public function afegir()
+    {
+        $contacte = new Contacte();
+        $contacte->setNom("Juan Cuesta");
+        $contacte->setTelefon("659231544");
+        $contacte->setEmail("juan@simarro.org");
+
+        // Indiquem que volem guardar aquest objecte
+        $this->gestor->persist($contacte);
+
+        // S’executa la inserció
+        $this->gestor->flush();
+
+        return new Response("Contacte " . $contacte->getId() . " guardat.");
+    }
+    
+
+
     #[Route('/{text}', name: 'buscar', methods: ['GET'], requirements: ['text' => '[a-zA-Z]+'])]
     public function buscar(string $text): Response
     {
-        // 1) Filtrar per nom (coincidència parcial, sense tindre en compte maj./min.)
-        $resultat = array_filter($this->contactes, function ($c) use ($text) {
-            return stripos($c['nom'], $text) !== false;
-        });
+        // 1) Filtrar pel mètode creat al repositori
+        $resultat = $this->repositori->findByName($text);
 
         // 2) Passar la llista (pot ser buida) a la vista
         return $this->render('contacte/cerca.html.twig', [
